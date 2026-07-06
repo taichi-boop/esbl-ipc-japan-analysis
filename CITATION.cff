@@ -8,16 +8,11 @@ abstract: >-
 authors:
   - family-names: Tajima
     given-names: Taichi
-  - family-names: Hayakawa
-    given-names: Kayoko
-  - family-names: Moriyama
-    given-names: Yuki
-  - family-names: Endo
-    given-names: Mio
-  - family-names: Asai
-    given-names: Yusuke
-  - family-names: Ohmagari
-    given-names: Norio
+    affiliation: >-
+      AMR Clinical Reference Center, National Center for Global Health and
+      Medicine, Japan Institute for Health Security
 license: MIT
 version: "1.0.0"
 date-released: "2026-07-06"
+repository-code: "https://github.com/PLACEHOLDER/esbl-ipc-japan-analysis"
+doi: "10.5281/zenodo.PLACEHOLDER"

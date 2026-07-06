@@ -8,8 +8,14 @@ Analysis and figure/table-generation code for the study:
 
 This repository is released for **transparency and reproducibility**. It contains
 the Python code used to produce the figures, tables, and statistical analyses
-reported in the manuscript. A citable, versioned archive (DOI) will be provided
-upon publication.
+reported in the manuscript.
+
+**Versioning and DOI:** On publication, a tagged release will be archived on
+[Zenodo](https://zenodo.org/) and assigned a persistent DOI. The manuscript's
+Data and Code Availability statement will cite both the GitHub repository URL
+and the Zenodo DOI. Until then, use the latest commit on the default branch;
+update `CITATION.cff` (`repository-code`, `doi`) after the Zenodo record is
+created.
 
 ## Scope
 
@@ -127,8 +133,11 @@ python -m pytest        # unit tests (self-contained; no data files required)
 
 ## Citation
 
-If you use this code, please cite the manuscript (details on publication) and
-this repository (see `CITATION.cff`).
+If you use this code, please cite:
+
+1. The peer-reviewed manuscript (citation details on publication).
+2. This repository — see `CITATION.cff`. After Zenodo registration, cite the
+   DOI (recommended for reproducibility).
 
 ## Declaration of AI assistance
 
@@ -139,3 +148,6 @@ edited all content and take full responsibility for it.
 ## License
 
 Released under the MIT License (see `LICENSE`).
+
+Copyright (c) 2026 **Taichi Tajima**, Japan Institute for Health Security,
+National Center for Global Health and Medicine, AMR Clinical Reference Center.
