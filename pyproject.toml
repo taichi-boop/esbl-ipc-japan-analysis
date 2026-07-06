@@ -1,0 +1,14 @@
+[project]
+name = "esbl-ipc-japan-analysis"
+version = "1.0.0"
+description = "Analysis and figure-generation code for the ESBL-IPC Japan survey study."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]

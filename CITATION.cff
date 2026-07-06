@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite both the article and this repository."
+title: "ESBL-IPC Japan Survey - Analysis Code"
+abstract: >-
+  Analysis and figure/table-generation code for a national cross-sectional
+  survey of hospital infection prevention and control strategies for
+  ESBL-producing organisms in Japan.
+authors:
+  - family-names: Tajima
+    given-names: Taichi
+  - family-names: Hayakawa
+    given-names: Kayoko
+  - family-names: Moriyama
+    given-names: Yuki
+  - family-names: Endo
+    given-names: Mio
+  - family-names: Asai
+    given-names: Yusuke
+  - family-names: Ohmagari
+    given-names: Norio
+license: MIT
+version: "1.0.0"
+date-released: "2026-07-06"
