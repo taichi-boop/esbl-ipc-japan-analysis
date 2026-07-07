@@ -136,12 +136,6 @@ If you use this code, please cite:
 2. This repository — see `CITATION.cff`. After Zenodo registration, cite the
    DOI (recommended for reproducibility).
 
-## Declaration of AI assistance
-
-Generative AI (Anthropic Claude) assisted with English-language editing and with
-coding of the analysis and figure-generation scripts. The authors reviewed and
-edited all content and take full responsibility for it.
-
 ## License
 
 Released under the MIT License (see `LICENSE`).

@@ -357,7 +357,10 @@ def _save_q4_stacked_figure(
     ax.set_xlabel(
         "Within-hospital-size percentage (%)", fontsize=BAR_AXIS_LABEL_FONTSIZE
     )
-    ax.set_ylabel("Hospital size by number of beds", fontsize=BAR_AXIS_LABEL_FONTSIZE)
+    ax.set_ylabel(
+        "Hospital size\nby number of beds",
+        fontsize=BAR_AXIS_LABEL_FONTSIZE,
+    )
     q4_long_suptitle = (
         "Q4: Taxonomic Scope of ESBL surveillance by Hospital Size (Number of Beds)"
     )
