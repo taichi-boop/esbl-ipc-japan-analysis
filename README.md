@@ -10,12 +10,10 @@ This repository is released for **transparency and reproducibility**. It contain
 the Python code used to produce the figures, tables, and statistical analyses
 reported in the manuscript.
 
-**Versioning and DOI:** On publication, a tagged release will be archived on
-[Zenodo](https://zenodo.org/) and assigned a persistent DOI. The manuscript's
-Data and Code Availability statement will cite both the GitHub repository URL
-and the Zenodo DOI. Until then, use the latest commit on the default branch;
-update `CITATION.cff` (`repository-code`, `doi`) after the Zenodo record is
-created.
+**Versioning and DOI:** Release `v1.0.4` is archived on
+[Zenodo](https://doi.org/10.5281/zenodo.21234558) (DOI: 10.5281/zenodo.21234558).
+The manuscript's Data and Code Availability statement should cite both the GitHub
+repository URL and this Zenodo DOI. See `CITATION.cff` for citation metadata.
 
 ## Scope
 
