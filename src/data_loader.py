@@ -11,54 +11,56 @@ from src.config import MAPPING_CSV_PATH, SURVEY_CSV_PATH
 # ---------------------------------------------------------------------------
 # Prefecture name helpers (shared by table_generator & nonresponse_bias)
 # ---------------------------------------------------------------------------
+# Prefecture -> JANIS 7 regions. Keys are English canonical names
+# (matching the output of normalize_prefecture_name).
 PREFECTURE_TO_JANIS_REGION: dict[str, str] = {
-    "北海道": "Hokkaido",
-    "青森県": "Tohoku",
-    "岩手県": "Tohoku",
-    "宮城県": "Tohoku",
-    "秋田県": "Tohoku",
-    "山形県": "Tohoku",
-    "福島県": "Tohoku",
-    "茨城県": "Kanto-Shinetsu",
-    "栃木県": "Kanto-Shinetsu",
-    "群馬県": "Kanto-Shinetsu",
-    "埼玉県": "Kanto-Shinetsu",
-    "千葉県": "Kanto-Shinetsu",
-    "東京都": "Kanto-Shinetsu",
-    "神奈川県": "Kanto-Shinetsu",
-    "新潟県": "Kanto-Shinetsu",
-    "山梨県": "Kanto-Shinetsu",
-    "長野県": "Kanto-Shinetsu",
-    "富山県": "Tokai-Hokuriku",
-    "石川県": "Tokai-Hokuriku",
-    "岐阜県": "Tokai-Hokuriku",
-    "静岡県": "Tokai-Hokuriku",
-    "愛知県": "Tokai-Hokuriku",
-    "三重県": "Tokai-Hokuriku",
-    "福井県": "Kinki",
-    "滋賀県": "Kinki",
-    "京都府": "Kinki",
-    "大阪府": "Kinki",
-    "兵庫県": "Kinki",
-    "奈良県": "Kinki",
-    "和歌山県": "Kinki",
-    "鳥取県": "Chugoku-Shikoku",
-    "島根県": "Chugoku-Shikoku",
-    "岡山県": "Chugoku-Shikoku",
-    "広島県": "Chugoku-Shikoku",
-    "山口県": "Chugoku-Shikoku",
-    "徳島県": "Chugoku-Shikoku",
-    "香川県": "Chugoku-Shikoku",
-    "愛媛県": "Chugoku-Shikoku",
-    "高知県": "Chugoku-Shikoku",
-    "福岡県": "Kyushu",
-    "佐賀県": "Kyushu",
-    "長崎県": "Kyushu",
-    "熊本県": "Kyushu",
-    "大分県": "Kyushu",
-    "宮崎県": "Kyushu",
-    "鹿児島県": "Kyushu",
-    "沖縄県": "Kyushu",
+    "Hokkaido": "Hokkaido",
+    "Aomori": "Tohoku",
+    "Iwate": "Tohoku",
+    "Miyagi": "Tohoku",
+    "Akita": "Tohoku",
+    "Yamagata": "Tohoku",
+    "Fukushima": "Tohoku",
+    "Ibaraki": "Kanto-Shinetsu",
+    "Tochigi": "Kanto-Shinetsu",
+    "Gunma": "Kanto-Shinetsu",
+    "Saitama": "Kanto-Shinetsu",
+    "Chiba": "Kanto-Shinetsu",
+    "Tokyo": "Kanto-Shinetsu",
+    "Kanagawa": "Kanto-Shinetsu",
+    "Niigata": "Kanto-Shinetsu",
+    "Yamanashi": "Kanto-Shinetsu",
+    "Nagano": "Kanto-Shinetsu",
+    "Toyama": "Tokai-Hokuriku",
+    "Ishikawa": "Tokai-Hokuriku",
+    "Gifu": "Tokai-Hokuriku",
+    "Shizuoka": "Tokai-Hokuriku",
+    "Aichi": "Tokai-Hokuriku",
+    "Mie": "Tokai-Hokuriku",
+    "Fukui": "Kinki",
+    "Shiga": "Kinki",
+    "Kyoto": "Kinki",
+    "Osaka": "Kinki",
+    "Hyogo": "Kinki",
+    "Nara": "Kinki",
+    "Wakayama": "Kinki",
+    "Tottori": "Chugoku-Shikoku",
+    "Shimane": "Chugoku-Shikoku",
+    "Okayama": "Chugoku-Shikoku",
+    "Hiroshima": "Chugoku-Shikoku",
+    "Yamaguchi": "Chugoku-Shikoku",
+    "Tokushima": "Chugoku-Shikoku",
+    "Kagawa": "Chugoku-Shikoku",
+    "Ehime": "Chugoku-Shikoku",
+    "Kochi": "Chugoku-Shikoku",
+    "Fukuoka": "Kyushu",
+    "Saga": "Kyushu",
+    "Nagasaki": "Kyushu",
+    "Kumamoto": "Kyushu",
+    "Oita": "Kyushu",
+    "Miyazaki": "Kyushu",
+    "Kagoshima": "Kyushu",
+    "Okinawa": "Kyushu",
 }
 
 JANIS_REGION_ORDER: list[str] = [
@@ -73,25 +75,24 @@ JANIS_REGION_ORDER: list[str] = [
 
 
 def normalize_prefecture_name(raw_prefecture: str) -> str:
-    """都道府県名の表記ゆれを最小限正規化する。"""
-    pref = raw_prefecture.strip().replace(" ", "").replace("　", "")
+    """Normalize an English prefecture name to its canonical form.
+
+    Input is expected in English (case-insensitive, surrounding whitespace
+    tolerated), e.g. "tokyo" -> "Tokyo". Returns "" for an empty string; an
+    unrecognized value is returned stripped and unchanged so downstream code
+    can detect unmapped values.
+
+    Real survey data (whose prefecture column is Japanese) is expected to be
+    translated to these English names during upstream preprocessing, before it
+    is read by this pipeline (see data/README.md).
+    """
+    pref = raw_prefecture.strip()
     if not pref:
         return ""
     if pref in PREFECTURE_TO_JANIS_REGION:
         return pref
-
-    short_name_map = {
-        "東京": "東京都",
-        "京都": "京都府",
-        "大阪": "大阪府",
-    }
-    if pref in short_name_map:
-        return short_name_map[pref]
-    if pref == "北海道":
-        return pref
-    if pref.endswith(("都", "道", "府", "県")):
-        return pref
-    return f"{pref}県"
+    english_by_lower = {name.lower(): name for name in PREFECTURE_TO_JANIS_REGION}
+    return english_by_lower.get(pref.lower(), pref)
 
 
 def load_survey() -> pd.DataFrame:
@@ -108,7 +109,7 @@ def build_response_mapper(
     df_mapping: pd.DataFrame,
     question_number: str,
 ) -> dict:
-    """Return a dict that maps numeric Date ID → English response label."""
+    """Return a dict that maps numeric Date ID -> English response label."""
     subset = df_mapping[df_mapping["Question Number"] == question_number]
     return pd.Series(
         subset["Response"].values,
@@ -120,7 +121,7 @@ def ordered_labels_for_question(
     df_mapping: pd.DataFrame,
     question_number: str,
 ) -> list[str]:
-    """Return response labels sorted by their leading number (e.g. '1. …')."""
+    """Return response labels sorted by their leading number (e.g. '1. ...')."""
     subset = df_mapping[df_mapping["Question Number"] == question_number]
     subset = subset.dropna(subset=["Response"]).copy()
     subset["_sort_key"] = (

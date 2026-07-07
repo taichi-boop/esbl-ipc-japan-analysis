@@ -1,4 +1,4 @@
-"""Table 1のCSVを投稿向けExcel体裁へ整形する。"""
+"""Format the Table 1 CSV into a publication-style Excel layout."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ HEADER_MONO_BORDER = Border(
 
 
 def _build_style_tokens(style: Literal["color", "bw", "mono"]) -> dict[str, object]:
-    """指定スタイルに応じた塗り・文字の設定を返す。"""
+    """Return fill/font settings for the given style."""
     if style == "mono":
         no_fill = PatternFill(fill_type=None)
         return {
@@ -73,14 +73,14 @@ def _build_style_tokens(style: Literal["color", "bw", "mono"]) -> dict[str, obje
 
 
 def _read_csv_rows(csv_path: Path) -> list[list[str]]:
-    """CSV行を文字列で読み込む。"""
+    """Read CSV rows as strings."""
     with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.reader(f)
         return [list(row) for row in reader]
 
 
 def _apply_layout(ws, headers: list[str]) -> None:
-    """列幅・固定行・フィルタを設定する。"""
+    """Set column widths, frozen rows, and filters."""
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     normalized_headers = [h.strip().lower() for h in headers]
@@ -98,7 +98,7 @@ def _apply_layout(ws, headers: list[str]) -> None:
 def _style_cells(
     ws, max_row: int, max_col: int, style_tokens: dict[str, object]
 ) -> None:
-    """ヘッダーと本文のセルスタイルを適用する。"""
+    """Apply header and body cell styles."""
     for col in range(1, max_col + 1):
         cell = ws.cell(row=1, column=col)
         cell.fill = style_tokens["header_fill"]
@@ -125,7 +125,7 @@ def _style_cells(
 
 
 def _merge_section_cells(ws, max_row: int, *, enabled: bool) -> None:
-    """連続するSectionセルを縦結合して可読性を高める。"""
+    """Vertically merge consecutive Section cells to improve readability."""
     if not enabled:
         return
 
@@ -148,7 +148,7 @@ def _merge_section_cells(ws, max_row: int, *, enabled: bool) -> None:
 
 
 def _adjust_row_heights(ws, max_row: int, max_col: int) -> None:
-    """セル文字量に応じて行高を調整する。"""
+    """Adjust row heights based on cell text length."""
     ws.row_dimensions[1].height = 24
     for row in range(2, max_row + 1):
         max_len = 0
@@ -163,7 +163,7 @@ def format_table1_csv_to_xlsx(
     output_xlsx: Path,
     style: Literal["color", "bw", "mono"] = "color",
 ) -> None:
-    """Table1 CSVを投稿向け体裁のExcelとして保存する。"""
+    """Save the Table 1 CSV as a publication-style Excel file."""
     rows = _read_csv_rows(input_csv)
     if not rows:
         raise ValueError(f"Input CSV is empty: {input_csv}")
@@ -196,7 +196,7 @@ def format_table1_csv_to_xlsx(
 
 
 def main() -> None:
-    """CLIエントリポイント。"""
+    """CLI entry point."""
     parser = argparse.ArgumentParser(
         description="Format Table1_manuscript_ready.csv into publication-style Excel.",
     )
@@ -208,7 +208,10 @@ def main() -> None:
         "--style",
         choices=["color", "bw", "mono"],
         default="color",
-        help="Excelスタイル。color:カラー、bw:白黒、mono:背景色なし厳格モノクロ。",
+        help=(
+            "Excel style. color: colored; bw: black-and-white; "
+            "mono: strict monochrome with no background fill."
+        ),
     )
     args = parser.parse_args()
 

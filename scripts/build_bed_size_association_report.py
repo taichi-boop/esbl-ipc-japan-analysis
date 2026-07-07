@@ -1,5 +1,5 @@
 """
-病床規模 × 方針選択ドメインの関連性解析レポートを生成する CLI スクリプト。
+CLI script to generate the bed-size x policy-domain association analysis report.
 """
 
 from __future__ import annotations
@@ -15,30 +15,31 @@ from src.bed_size_association import run_bed_size_association_analysis
 
 
 def _parse_args() -> argparse.Namespace:
-    """CLI 引数を解釈する。"""
+    """Parse CLI arguments."""
     parser = argparse.ArgumentParser(
         description=(
-            "病床規模 × 方針選択カテゴリのカイ二乗検定（BH-FDR 補正）を実行します。"
+            "Run chi-square tests (with BH-FDR correction) for "
+            "bed-size x policy-choice categories."
         )
     )
     parser.add_argument(
         "--run-id",
         type=str,
         default=None,
-        help="出力先タイムスタンプ（例: 20260419_120000）。未指定時は現在時刻を使用。",
+        help="Output timestamp (e.g. 20260419_120000). Defaults to the current time.",
     )
     return parser.parse_args()
 
 
 def _parse_run_id(run_id: str | None) -> datetime | None:
-    """run_id 文字列を datetime に変換する。"""
+    """Convert a run_id string to a datetime."""
     if run_id is None:
         return None
     return datetime.strptime(run_id, "%Y%m%d_%H%M%S")
 
 
 def _to_rel_or_abs(path: Path) -> str:
-    """表示用に相対パスを優先して整形する。"""
+    """Format a path for display, preferring a relative path."""
     repo_root = Path(__file__).resolve().parent.parent
     try:
         return str(path.resolve().relative_to(repo_root))
@@ -47,7 +48,7 @@ def _to_rel_or_abs(path: Path) -> str:
 
 
 def main() -> None:
-    """エントリーポイント。"""
+    """Entry point."""
     args = _parse_args()
     timestamp = _parse_run_id(args.run_id)
     outputs = run_bed_size_association_analysis(timestamp=timestamp)

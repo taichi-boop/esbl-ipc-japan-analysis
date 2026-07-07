@@ -33,16 +33,16 @@ def make_run_dir(timestamp: datetime | None = None) -> Path:
 SURVEY_CSV_PATH = (
     DATA_ANONYMIZED_DIR
     / "processed"
-    / "ESBLに対する感染対策ポリシーのアンケート集計20250922.csv"
+    / "survey_responses_20250922.csv"
 )
-MAPPING_CSV_PATH = DATA_ANONYMIZED_DIR / "processed" / "質問回答対応表.csv"
+MAPPING_CSV_PATH = DATA_ANONYMIZED_DIR / "processed" / "question_response_mapping.csv"
 RESPONSE_LIST_CSV_PATH = (
-    DATA_ANONYMIZED_DIR / "processed" / "アンケート回答施設リスト.csv"
+    DATA_ANONYMIZED_DIR / "processed" / "responding_facility_list.csv"
 )
-FACILITY_LIST_CSV_PATH = DATA_ANONYMIZED_DIR / "raw" / "20241119_参加施設情報.csv"
+FACILITY_LIST_CSV_PATH = DATA_ANONYMIZED_DIR / "raw" / "20241119_facility_master.csv"
 
 # ---------------------------------------------------------------------------
-# Question → column-name mapping (single-select questions for bar charts)
+# Question -> column-name mapping (single-select questions for bar charts)
 # ---------------------------------------------------------------------------
 SINGLE_SELECT_QUESTIONS: dict[str, str] = {
     "Q1": "Identification Criteria for Surveillance of ESBL-producing E. coli",
@@ -76,7 +76,7 @@ MULTI_SELECT_CHOICE_MAP: dict[str, str] = {
 # Plot settings
 # ---------------------------------------------------------------------------
 def apply_matplotlib_publication_font() -> None:
-    """論文投稿向けに図のフォントをサンセリフ（Arial / Helvetica 優先）に揃える。"""
+    """Set the figure font to sans-serif (Arial / Helvetica preferred) for journal submission."""
     import matplotlib as mpl
 
     mpl.rcParams["font.family"] = "sans-serif"
@@ -87,12 +87,12 @@ def apply_matplotlib_publication_font() -> None:
         "Liberation Sans",
         "DejaVu Sans",
     ]
-    # マイナス記号が文字化けしないよう設定（数値軸で有効）
+    # Prevent the minus sign from rendering as a garbled glyph (applies to numeric axes).
     mpl.rcParams["axes.unicode_minus"] = False
 
 
 def apply_matplotlib_journal_style() -> None:
-    """出版図向けにフォントと軸・凡例の既定スタイルを統一する（全図で共有）。"""
+    """Unify default font, axis, and legend styles for publication figures (shared by all figures)."""
     import matplotlib as mpl
 
     apply_matplotlib_publication_font()
@@ -115,8 +115,8 @@ def apply_matplotlib_journal_style() -> None:
     )
 
 
-# Okabe–Ito 色覚バリアフリー配色（順序付きカテゴリ用）
-# 出典: Wong, Nat. Methods 2011; https://jfly.uni-koeln.de/color/
+# Okabe-Ito colorblind-safe palette (for ordered categories).
+# Source: Wong, Nat. Methods 2011; https://jfly.uni-koeln.de/color/
 OKABE_ITO_HEX: tuple[str, ...] = (
     "#0072B2",  # blue
     "#E69F00",  # orange
@@ -128,11 +128,12 @@ OKABE_ITO_HEX: tuple[str, ...] = (
     "#000000",  # black
 )
 
-# 単一系列の横棒グラフ用（Okabe–Ito の青）
+# For single-series horizontal bar charts (Okabe-Ito blue).
 BAR_HORIZONTAL_FACE_COLOR: str = OKABE_ITO_HEX[0]
 BAR_HORIZONTAL_EDGE_COLOR: str = "#222222"
 
-# 原稿用（*_manuscript.png）の図上タイトル。Figure legend との重複を避け1行で短くする。
+# On-figure title for manuscript output (*_manuscript.png). Keep it short (one line)
+# to avoid duplicating the figure legend.
 MANUSCRIPT_BAR_SUPERTITLE_BY_QUESTION: dict[str, str] = {
     "Q1": "Q1: Surveillance case definition",
     "Q2": "Q2: Inter-species surveillance policy (Kp vs Ec)",
@@ -153,7 +154,7 @@ MANUSCRIPT_Q3_UPSET_SUPERTITLE: str = "Q3: ESBL surveillance data sources"
 
 
 def manuscript_bar_suptitle(question_number: str) -> str:
-    """単一選択棒グラフの原稿用短タイトルを返す。"""
+    """Return the short manuscript title for a single-select bar chart."""
     if question_number not in MANUSCRIPT_BAR_SUPERTITLE_BY_QUESTION:
         raise KeyError(f"No manuscript suptitle for question: {question_number}")
     return MANUSCRIPT_BAR_SUPERTITLE_BY_QUESTION[question_number]
@@ -165,7 +166,7 @@ LABEL_WRAP_WIDTH = 60
 TITLE_WRAP_WIDTH = 80
 UPSET_LABEL_WRAP_WIDTH = 45
 
-# 棒グラフ（全出力共通）の可読性設定
+# Readability settings for bar charts (shared across all outputs).
 BAR_WIDTH = 0.72
 BAR_PLOT_WIDTH_RATIO = 0.97
 BAR_XLIM_RATIO = 1.30

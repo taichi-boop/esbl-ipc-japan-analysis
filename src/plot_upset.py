@@ -27,7 +27,7 @@ apply_matplotlib_journal_style()
 
 
 def _patch_upsetplot_plot_matrix_for_pandas_cow() -> None:
-    """upsetplot 0.9 の plot_matrix 内 inplace fillna を置換し、pandas COW 下でも動作させる。"""
+    """Replace the inplace fillna inside upsetplot 0.9's plot_matrix so it works under pandas Copy-on-Write."""
     from upsetplot.plotting import UpSet
 
     if getattr(UpSet, "_plot_matrix_cow_patch_applied", False):
@@ -70,7 +70,7 @@ def _patch_upsetplot_plot_matrix_for_pandas_cow() -> None:
                 }
             )
         )
-        # ライブラリ原版は列ごとの inplace fillna（COW 下で失敗）→ 代入に置換
+        # The library original uses per-column inplace fillna (fails under COW) -> replaced with assignment.
         styles_df = styles_df.copy()
         styles_df["linewidth"] = styles_df["linewidth"].fillna(1)
         styles_df["facecolor"] = styles_df["facecolor"].fillna(self._facecolor)
@@ -137,7 +137,7 @@ _patch_upsetplot_plot_matrix_for_pandas_cow()
 
 
 def build_upset_plot_filename(audience: str | None = None) -> str:
-    """Q3 UpSet図のファイル名を返す。"""
+    """Return the file name for the Q3 UpSet figure."""
     base = f"{MULTI_SELECT_QUESTION_NUM}_upset_plot.png"
     if audience is None:
         return base
@@ -149,13 +149,13 @@ def build_upset_plot_filename(audience: str | None = None) -> str:
 
 
 def plot_upset(df_survey: pd.DataFrame, output_dir: Path) -> None:
-    """Q3（複数選択）のUpSet図を投稿向け体裁で保存する。"""
-    print(f"[{MULTI_SELECT_QUESTION_NUM}] Creating UpSet plot …")
+    """Save the Q3 (multi-select) UpSet figure in publication layout."""
+    print(f"[{MULTI_SELECT_QUESTION_NUM}] Creating UpSet plot ...")
     _plot_upset_core(df_survey, output_dir)
 
 
 def _plot_upset_core(df_survey: pd.DataFrame, output_dir: Path) -> None:
-    """UpSet 描画の本体。"""
+    """Core UpSet rendering."""
     raw_col = df_survey[MULTI_SELECT_COLUMN].dropna().astype(str)
     df_dummies = raw_col.str.get_dummies(sep=";")
     df_dummies = df_dummies.rename(columns=MULTI_SELECT_CHOICE_MAP)
@@ -167,8 +167,8 @@ def _plot_upset_core(df_survey: pd.DataFrame, output_dir: Path) -> None:
 
     upset_data = df_dummies.value_counts()
 
-    # show_counts=True は upsetplot 0.9 + matplotlib ≥ 3.10 で不具合があるため
-    # 手動でアノテーションを追加する
+    # show_counts=True is buggy with upsetplot 0.9 + matplotlib >= 3.10,
+    # so add the annotations manually.
     fig = plt.figure(figsize=(11, 6.8))
     axes = upsetplot.plot(
         upset_data,
@@ -191,9 +191,9 @@ def _plot_upset_core(df_survey: pd.DataFrame, output_dir: Path) -> None:
             fontsize=9,
         )
 
-    # --- レイアウト調整：カテゴリラベルの重なりを防止 ---
+    # --- Layout adjustment: prevent category label overlap ---
 
-    # カテゴリラベル（ドットマトリクス y軸）のフォントサイズを縮小
+    # Reduce the font size of the category labels (dot-matrix y-axis).
     if "matrix" in axes:
         axes["matrix"].tick_params(axis="y", labelsize=10)
     if "totals" in axes:

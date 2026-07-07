@@ -1,5 +1,5 @@
 """
-非回答バイアス評価（検定なし版: 記述統計 + SMD）を生成する。
+Generate the non-response bias assessment (descriptive statistics + SMD; no hypothesis test).
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ BED_LABELS: list[str] = ["<200", "200-399", "400-599", "600-999", ">=1000"]
 
 @dataclass(frozen=True)
 class NonResponseBiasPaths:
-    """非回答バイアス解析で利用する入出力パス。"""
+    """Input/output paths used by the non-response bias analysis."""
 
     sent_list_excel_path: Path
     sent_list_csv_path: Path
@@ -53,16 +53,16 @@ class NonResponseBiasPaths:
 
     @classmethod
     def default(cls) -> NonResponseBiasPaths:
-        """プロジェクト既定パスを返す。"""
+        """Return the project default paths."""
         return cls(
             sent_list_excel_path=(
-                DATA_ANONYMIZED_DIR / "raw" / "20241119_アンケート送信先施設リスト.xlsx"
+                DATA_ANONYMIZED_DIR / "raw" / "20241119_sent_facility_list.xlsx"
             ),
             sent_list_csv_path=FACILITY_LIST_CSV_PATH,
             response_list_csv_path=RESPONSE_LIST_CSV_PATH,
             survey_csv_path=SURVEY_CSV_PATH,
             processed_output_path=(
-                DATA_ANONYMIZED_DIR / "processed" / "アンケート送付施設一覧.csv"
+                DATA_ANONYMIZED_DIR / "processed" / "sent_facility_list.csv"
             ),
             analysis_output_root=OUTPUT_DIR / "analysis",
         )
@@ -74,7 +74,7 @@ def _pick_column(
     fallback_index: int | None = None,
     required: bool = True,
 ) -> str:
-    """候補名優先で列を選択し、見つからなければ位置で補う。"""
+    """Select a column by candidate name first, falling back to a positional index."""
     for candidate in candidates:
         if candidate in df.columns:
             return candidate
@@ -82,38 +82,38 @@ def _pick_column(
         return str(df.columns[fallback_index])
     if not required:
         return ""
-    raise KeyError(f"指定列が見つかりません: candidates={candidates}")
+    raise KeyError(f"No matching column found: candidates={candidates}")
 
 
 def _try_read_sent_list(paths: NonResponseBiasPaths) -> pd.DataFrame:
-    """送付先一覧をExcel優先で読み込み、失敗時はCSVへフォールバックする。"""
+    """Read the sent-facility list, preferring Excel and falling back to CSV on failure."""
     if paths.sent_list_excel_path.exists():
         try:
             return pd.read_excel(paths.sent_list_excel_path)
         except ImportError:
             warnings.warn(
-                "openpyxl が未導入のため Excel 読み込みをスキップし、CSVにフォールバックします。",
+                "openpyxl is not installed; skipping Excel read and falling back to CSV.",
                 stacklevel=2,
             )
     return pd.read_csv(paths.sent_list_csv_path, encoding="utf-8-sig")
 
 
 def _build_facility_bed_lookup(paths: NonResponseBiasPaths) -> pd.DataFrame:
-    """施設情報CSVから病床数・都道府県の補完用テーブルを作成する。"""
+    """Build a lookup table of bed counts and prefectures from the facility-info CSV."""
     facility_df = pd.read_csv(paths.sent_list_csv_path, encoding="utf-8-sig")
     facility_code_col = _pick_column(
         facility_df,
-        candidates=["medical_institution_code", "医療機関コード（匿名化）"],
+        candidates=["medical_institution_code"],
         fallback_index=1,
     )
     facility_pref_col = _pick_column(
         facility_df,
-        candidates=["prefecture", "都道府県"],
+        candidates=["prefecture"],
         fallback_index=4,
     )
     facility_bed_col = _pick_column(
         facility_df,
-        candidates=["number_of_beds", "病床数"],
+        candidates=["number_of_beds"],
         fallback_index=5,
         required=False,
     )
@@ -146,35 +146,35 @@ def _build_facility_bed_lookup(paths: NonResponseBiasPaths) -> pd.DataFrame:
 
 
 def _standardize_response_frame(paths: NonResponseBiasPaths) -> pd.DataFrame:
-    """送付先一覧と回答一覧を突合し、標準化済みフレームを返す。"""
+    """Match the sent-facility list with the response list and return a standardized frame."""
     sent_df = _try_read_sent_list(paths)
     response_df = pd.read_csv(paths.response_list_csv_path, encoding="utf-8-sig")
     survey_df = pd.read_csv(paths.survey_csv_path, encoding="utf-8-sig")
 
     sent_code_col = _pick_column(
         sent_df,
-        candidates=["medical_institution_code", "医療機関コード（匿名化）"],
+        candidates=["medical_institution_code"],
         fallback_index=1,
     )
     sent_pref_col = _pick_column(
         sent_df,
-        candidates=["prefecture", "都道府県"],
+        candidates=["prefecture"],
         fallback_index=4,
     )
     sent_bed_col = _pick_column(
         sent_df,
-        candidates=["number_of_beds", "病床数"],
+        candidates=["number_of_beds"],
         fallback_index=5,
         required=False,
     )
     response_code_col = _pick_column(
         response_df,
-        candidates=["medical_institution_code", "医療機関コード（匿名化）"],
+        candidates=["medical_institution_code"],
         fallback_index=0,
     )
     response_region_col = _pick_column(
         response_df,
-        candidates=["region", "Region", "地域"],
+        candidates=["region", "Region"],
         fallback_index=4,
     )
 
@@ -282,7 +282,7 @@ def _standardize_response_frame(paths: NonResponseBiasPaths) -> pd.DataFrame:
 
 
 def _safe_pct(numerator: pd.Series, denominator: int | pd.Series) -> pd.Series:
-    """0除算を回避してパーセンテージを返す。"""
+    """Return a percentage while avoiding division by zero."""
     if isinstance(denominator, pd.Series):
         aligned_denominator = denominator.reindex(numerator.index).astype(float)
         values = np.where(
@@ -298,7 +298,7 @@ def _safe_pct(numerator: pd.Series, denominator: int | pd.Series) -> pd.Series:
 
 
 def _build_region_summary(frame: pd.DataFrame) -> pd.DataFrame:
-    """地域別の回答・非回答記述統計を作成する。"""
+    """Build descriptive statistics of responders/non-responders by region."""
     region_series = frame["region"].fillna("Unknown")
     ctab = pd.crosstab(region_series, frame["responded"])
     n_non = ctab.get(0, pd.Series(dtype=float)).reindex(ctab.index, fill_value=0).astype(int)
@@ -334,7 +334,7 @@ def _build_region_summary(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _build_bed_category_summary(frame: pd.DataFrame) -> pd.DataFrame:
-    """病床カテゴリ別の回答・非回答記述統計を作成する。"""
+    """Build descriptive statistics of responders/non-responders by bed-size category."""
     ctab = pd.crosstab(frame["bed_category"], frame["responded"])
     n_non = ctab.get(0, pd.Series(dtype=float)).reindex(ctab.index, fill_value=0).astype(int)
     n_resp = ctab.get(1, pd.Series(dtype=float)).reindex(ctab.index, fill_value=0).astype(int)
@@ -369,7 +369,7 @@ def _build_bed_category_summary(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _build_bed_descriptives(frame: pd.DataFrame) -> pd.DataFrame:
-    """回答有無別の病床数記述統計を作成する。"""
+    """Build descriptive statistics of bed counts by response status."""
     rows: list[dict[str, float | int | str]] = []
     for responded_flag, label in [(1, "responded"), (0, "non_responded")]:
         subset = frame.loc[frame["responded"] == responded_flag, "number_of_beds"].dropna()
@@ -406,7 +406,7 @@ def _build_bed_descriptives(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _smd_continuous(frame: pd.DataFrame, column: str) -> float:
-    """連続値のSMDを返す。"""
+    """Return the SMD for a continuous variable."""
     group_resp = frame.loc[frame["responded"] == 1, column].dropna().astype(float)
     group_non = frame.loc[frame["responded"] == 0, column].dropna().astype(float)
     if group_resp.empty or group_non.empty:
@@ -422,7 +422,7 @@ def _smd_continuous(frame: pd.DataFrame, column: str) -> float:
 
 
 def _smd_interpretation(abs_smd: float) -> str:
-    """SMDの解釈カテゴリを返す。"""
+    """Return the interpretation category for an SMD."""
     if np.isnan(abs_smd):
         return "not_estimable"
     if abs_smd < 0.1:
@@ -433,7 +433,7 @@ def _smd_interpretation(abs_smd: float) -> str:
 
 
 def _smd_categorical_rows(frame: pd.DataFrame, column: str) -> list[dict[str, float | str]]:
-    """カテゴリ列のSMD行（カテゴリ別 + max_abs）を返す。"""
+    """Return SMD rows for a categorical column (per level + max_abs)."""
     level_df = frame[[column, "responded"]].copy()
     level_df[column] = level_df[column].fillna("Unknown").astype(str)
 
@@ -482,7 +482,7 @@ def _smd_categorical_rows(frame: pd.DataFrame, column: str) -> list[dict[str, fl
 
 
 def _build_smd_summary(frame: pd.DataFrame) -> pd.DataFrame:
-    """SMD要約表を作成する。"""
+    """Build the SMD summary table."""
     bed_smd = _smd_continuous(frame, "number_of_beds")
     rows: list[dict[str, float | str]] = [
         {
@@ -503,7 +503,7 @@ def _build_smd_summary(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _analysis_notes(frame: pd.DataFrame) -> str:
-    """解析ノート文字列を返す。"""
+    """Return the analysis notes as a string."""
     n_total = int(len(frame))
     n_resp = int((frame["responded"] == 1).sum())
     response_rate = n_resp / n_total * 100.0 if n_total > 0 else 0.0
@@ -530,7 +530,7 @@ def run_nonresponse_bias_analysis(
     paths: NonResponseBiasPaths | None = None,
     timestamp: datetime | None = None,
 ) -> dict[str, Path]:
-    """非回答バイアス解析を実行し、生成ファイルパスを返す。"""
+    """Run the non-response bias analysis and return the generated file paths."""
     selected_paths = paths or NonResponseBiasPaths.default()
     ts = timestamp or datetime.now()
     analysis_output_dir = selected_paths.analysis_output_root / ts.strftime("%Y%m%d_%H%M%S")

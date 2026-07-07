@@ -61,9 +61,7 @@ def main() -> None:
     try:
         outputs = run_inter_rater_agreement_analysis(timestamp=timestamp)
     except Exception:
-        logger.exception(
-            "\u8a55\u4fa1\u8005\u9593\u4e00\u81f4\u7387\u89e3\u6790\u306b\u5931\u6557\u3057\u307e\u3057\u305f"
-        )
+        logger.exception("Inter-rater agreement analysis failed")
         raise
 
     print("Generated inter-rater agreement outputs:")

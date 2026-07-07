@@ -26,15 +26,15 @@ from src.data_loader import (
 
 
 def _normalized_prefecture_series(df: pd.DataFrame) -> pd.Series:
-    """DataFrame から正規化済み都道府県シリーズを取得する。"""
-    if "都道府県" not in df.columns:
+    """Return a normalized (English canonical) prefecture series from the DataFrame."""
+    if "prefecture" not in df.columns:
         return pd.Series(dtype="object")
-    series = df["都道府県"].dropna().astype(str).map(normalize_prefecture_name)
+    series = df["prefecture"].dropna().astype(str).map(normalize_prefecture_name)
     return series[series != ""]
 
 
 def _build_janis_region_counts(resp_df: pd.DataFrame) -> dict[str, int]:
-    """都道府県列からJANIS 7区分の回答施設数を集計する。"""
+    """Count responding facilities in the JANIS 7 regions from the prefecture column."""
     counts: dict[str, int] = {region: 0 for region in JANIS_REGION_ORDER}
     pref_series = _normalized_prefecture_series(resp_df)
     if pref_series.empty:
@@ -100,7 +100,7 @@ def _build_multi_select_table(
 
 
 def _format_n_pct(count: int, total: int) -> str:
-    """件数と割合の表示文字列を返す。"""
+    """Return the display string for a count and its percentage."""
     pct = (count / total * 100) if total > 0 else 0.0
     return f"{count}/{total} ({pct:.1f}%)"
 
@@ -111,7 +111,7 @@ def _single_select_count_map(
     q_num: str,
     col_name: str,
 ) -> dict[str, int]:
-    """単一選択設問のラベル別件数辞書を返す。"""
+    """Return a label -> count dict for a single-select question."""
     if col_name not in df_survey.columns:
         return {}
     df_table = _build_single_select_table(df_survey, df_mapping, q_num, col_name)
@@ -121,7 +121,7 @@ def _single_select_count_map(
 def _find_count_by_keyword(
     count_map: dict[str, int], keyword: str, *, exclude_keyword: str | None = None
 ) -> int:
-    """ラベル部分一致で件数を取得する。"""
+    """Get a count by partial label match."""
     for label, count in count_map.items():
         if keyword in label and (
             exclude_keyword is None or exclude_keyword not in label
@@ -134,7 +134,7 @@ def generate_table1_summary(
     df_survey: pd.DataFrame,
     df_mapping: pd.DataFrame,
 ) -> pd.DataFrame:
-    """abstract用 Table 1 相当の要約テーブルを生成する。"""
+    """Generate the Table 1-equivalent summary table for the abstract."""
     n_total = len(df_survey)
 
     q1_map = _single_select_count_map(
@@ -298,7 +298,7 @@ def generate_table1_poster_ready(
     df_survey: pd.DataFrame,
     df_mapping: pd.DataFrame,
 ) -> pd.DataFrame:
-    """ポスター向けの3列（Domain/What This Measures/Result）テーブルを生成する。"""
+    """Generate the 3-column poster table (Domain/What This Measures/Result)."""
     summary = generate_table1_summary(df_survey, df_mapping)
     poster = summary.rename(columns={"Metric": "What This Measures"})[
         ["Domain", "What This Measures", "Result"]
@@ -310,7 +310,7 @@ def generate_table1_manuscript_ready(
     df_survey: pd.DataFrame,
     df_mapping: pd.DataFrame,
 ) -> pd.DataFrame:
-    """投稿向けの体裁に寄せた Table 1 用データを生成する。"""
+    """Generate Table 1 data formatted for manuscript submission."""
     base = generate_table1_summary(df_survey, df_mapping)
     n_total = len(df_survey)
 
@@ -325,7 +325,7 @@ def generate_table1_manuscript_ready(
             }
         )
 
-    # 投稿時の脚注としてそのまま使える形式で付与する。
+    # Add footnotes in a form usable directly at submission time.
     rows.append(
         {
             "Section": "Footnote",
@@ -367,10 +367,10 @@ def generate_all_tables(
 
     for q_num, col_name in SINGLE_SELECT_QUESTIONS.items():
         if col_name not in df_survey.columns:
-            print(f"  Warning: column '{col_name}' not found – skipping {q_num} table.")
+            print(f"  Warning: column '{col_name}' not found - skipping {q_num} table.")
             continue
 
-        print(f"[{q_num}] Creating table …")
+        print(f"[{q_num}] Creating table ...")
         df_table = _build_single_select_table(df_survey, df_mapping, q_num, col_name)
         save_path = output_dir / f"{q_num}_table.csv"
         df_table.to_csv(save_path, index=False)
@@ -383,7 +383,7 @@ def generate_all_tables(
 
     # Q3 multi-select
     if MULTI_SELECT_COLUMN in df_survey.columns:
-        print(f"[{MULTI_SELECT_QUESTION_NUM}] Creating table …")
+        print(f"[{MULTI_SELECT_QUESTION_NUM}] Creating table ...")
         df_q3 = _build_multi_select_table(df_survey)
         save_path = output_dir / f"{MULTI_SELECT_QUESTION_NUM}_table.csv"
         df_q3.to_csv(save_path, index=False)
@@ -397,7 +397,7 @@ def generate_all_tables(
         all_rows.append(summary_q3)
     else:
         print(
-            f"  Warning: column '{MULTI_SELECT_COLUMN}' not found – "
+            f"  Warning: column '{MULTI_SELECT_COLUMN}' not found - "
             f"skipping {MULTI_SELECT_QUESTION_NUM} table."
         )
 
@@ -409,23 +409,23 @@ def generate_all_tables(
         df_all.to_csv(save_path, index=False)
         print(f"  Saved: {save_path}")
     else:
-        print("  Warning: no per-question table generated – skipping combined table.")
+        print("  Warning: no per-question table generated - skipping combined table.")
 
     # Study population statistics
-    print("[Stats] Creating study population statistics …")
+    print("[Stats] Creating study population statistics ...")
     df_stats = generate_study_population_statistics(df_survey)
     save_path = output_dir / "study_population_statistics.csv"
     df_stats.to_csv(save_path, index=False, encoding="utf-8-sig")
     print(f"  Saved: {save_path}")
 
     # Table 1 summary for abstract/poster
-    print("[Table 1] Creating summary table …")
+    print("[Table 1] Creating summary table ...")
     df_table1 = generate_table1_summary(df_survey, df_mapping)
     table1_path = output_dir / "Table1_standardised_ipc_policy_domains.csv"
     df_table1.to_csv(table1_path, index=False, encoding="utf-8-sig")
     print(f"  Saved: {table1_path}")
 
-    print("[Table 1] Creating poster-ready table …")
+    print("[Table 1] Creating poster-ready table ...")
     df_table1_poster = generate_table1_poster_ready(df_survey, df_mapping)
     table1_poster_path = output_dir / "Table1_poster_ready.csv"
     df_table1_poster.to_csv(table1_poster_path, index=False, encoding="utf-8-sig")
@@ -434,7 +434,7 @@ def generate_all_tables(
     df_table1_poster.to_excel(table1_poster_xlsx_path, index=False, engine="openpyxl")
     print(f"  Saved: {table1_poster_xlsx_path}")
 
-    print("[Table 1] Creating manuscript-ready table …")
+    print("[Table 1] Creating manuscript-ready table ...")
     df_table1_pub = generate_table1_manuscript_ready(df_survey, df_mapping)
     table1_pub_path = output_dir / "Table1_manuscript_ready.csv"
     df_table1_pub.to_csv(table1_pub_path, index=False, encoding="utf-8-sig")

@@ -12,6 +12,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from src.config import MAPPING_CSV_PATH, SURVEY_CSV_PATH
+
 logger = logging.getLogger(__name__)
 
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
@@ -21,27 +23,15 @@ WORKSHEET_PATH: Path = (
     / "data"
     / "anonymized"
     / "raw"
-    / "(endo)inter_rater_coding_worksheet.xlsx"
+    / "inter_rater_coding_worksheet.xlsx"
 )
 
 # Rater-2 left the cell blank (unanswered); counted as a disagreement and later
 # resolved in the expert adjudication meeting.
 UNANSWERED_CODE: int = 0
-MAIN_DATASET_PATH: Path = (
-    REPO_ROOT
-    / "data"
-    / "anonymized"
-    / "processed"
-    / "ESBL\u306b\u5bfe\u3059\u308b\u611f\u67d3\u5bfe\u7b56\u30dd\u30ea\u30b7\u30fc\u306e"
-    "\u30a2\u30f3\u30b1\u30fc\u30c8\u96c6\u8a0820250922.csv"
-)
-RESPONSE_LABELS_PATH: Path = (
-    REPO_ROOT
-    / "data"
-    / "anonymized"
-    / "processed"
-    / "\u8cea\u554f\u56de\u7b54\u5bfe\u5fdc\u8868.csv"
-)
+# Reuse the canonical input paths from src.config (single source of truth).
+MAIN_DATASET_PATH: Path = SURVEY_CSV_PATH
+RESPONSE_LABELS_PATH: Path = MAPPING_CSV_PATH
 UNANSWERED_LABEL: str = "(rater-2 unanswered; counted as disagreement)"
 
 # Paper Q -> main dataset column (ASCII only)
@@ -81,7 +71,7 @@ def _load_response_labels(path: Path) -> dict[tuple[str, int], str]:
         df = pd.read_csv(path, encoding="utf-8-sig")
     except FileNotFoundError:
         logger.error(
-            "\u5165\u529b\u30d5\u30a1\u30a4\u30eb\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093: %s",
+            "Input file not found: %s",
             path,
         )
         raise
@@ -124,13 +114,13 @@ def _load_main_dataset(path: Path) -> pd.DataFrame:
         df = pd.read_csv(path, encoding="utf-8-sig")
     except FileNotFoundError:
         logger.error(
-            "\u5165\u529b\u30d5\u30a1\u30a4\u30eb\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093: %s",
+            "Input file not found: %s",
             path,
         )
         raise
     except pd.errors.ParserError as exc:
         logger.error(
-            "CSV\u30d1\u30fc\u30b9\u306b\u5931\u6557\u3057\u307e\u3057\u305f: %s \u2014 %s",
+            "Failed to parse CSV: %s - %s",
             path,
             exc,
         )
@@ -160,7 +150,7 @@ def _read_worksheet_pairs(
         xl = pd.ExcelFile(worksheet_path)
     except FileNotFoundError:
         logger.error(
-            "\u30ef\u30fc\u30af\u30b7\u30fc\u30c8\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093: %s",
+            "Worksheet not found: %s",
             worksheet_path,
         )
         raise
@@ -181,7 +171,7 @@ def _read_worksheet_pairs(
                 break
         if header_row is None:
             logger.warning(
-                "\u30b7\u30fc\u30c8 '%s' \u306b\u30d8\u30c3\u30c0\u884c\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3002\u30b9\u30ad\u30c3\u30d7\u3057\u307e\u3059\u3002",
+                "No header row found in sheet '%s'. Skipping.",
                 sheet_name,
             )
             continue
@@ -205,7 +195,7 @@ def _read_worksheet_pairs(
             fid = int(rec["facility_id"])
             if fid not in main_df.index:
                 logger.warning(
-                    "\u65bd\u8a2did=%d \u304c\u30e1\u30a4\u30f3\u30c7\u30fc\u30bf\u306b\u3042\u308a\u307e\u305b\u3093 (Q=%s)",
+                    "Facility id=%d not present in the main dataset (Q=%s)",
                     fid,
                     q_id,
                 )
@@ -413,7 +403,7 @@ def run_inter_rater_agreement_analysis(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     logger.info(
-        "\u8a55\u4fa1\u8005\u9593\u4e00\u81f4\u7387\u89e3\u6790\u3092\u958b\u59cb\u3057\u307e\u3059\u3002\u51fa\u529b\u5148: %s",
+        "Starting inter-rater agreement analysis. Output: %s",
         out_dir,
     )
 
@@ -449,8 +439,7 @@ def run_inter_rater_agreement_analysis(
     notes_path.write_text("\n".join(notes_lines) + "\n", encoding="utf-8")
 
     logger.info(
-        "\u89e3\u6790\u5b8c\u4e86: \u30da\u30a2\u6570=%d, \u30b5\u30de\u30ea\u30fc\u884c\u6570=%d, "
-        "\u76e3\u67fb\u30ea\u30b9\u30c8\u884c\u6570=%d",
+        "Analysis complete: pairs=%d, summary rows=%d, audit rows=%d",
         len(pairs),
         len(summary),
         len(audit),

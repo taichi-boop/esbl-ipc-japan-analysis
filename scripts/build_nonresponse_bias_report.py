@@ -1,5 +1,5 @@
 """
-非回答バイアス評価（検定なし版）を実行するCLIスクリプト。
+CLI script to run the non-response bias assessment (descriptive, no hypothesis test).
 """
 
 from __future__ import annotations
@@ -15,28 +15,31 @@ from src.nonresponse_bias import run_nonresponse_bias_analysis
 
 
 def _parse_args() -> argparse.Namespace:
-    """CLI引数を解釈する。"""
+    """Parse CLI arguments."""
     parser = argparse.ArgumentParser(
-        description="送付先/回答施設の突合による非回答バイアス記述 + SMDレポートを生成します。"
+        description=(
+            "Generate a non-response bias description + SMD report by matching "
+            "sent and responding facilities."
+        )
     )
     parser.add_argument(
         "--run-id",
         type=str,
         default=None,
-        help="出力先タイムスタンプ（例: 20260327_230921）。未指定時は現在時刻を使用します。",
+        help="Output timestamp (e.g. 20260327_230921). Defaults to the current time.",
     )
     return parser.parse_args()
 
 
 def _parse_run_id(run_id: str | None) -> datetime | None:
-    """run_id文字列をdatetimeに変換する。"""
+    """Convert a run_id string to a datetime."""
     if run_id is None:
         return None
     return datetime.strptime(run_id, "%Y%m%d_%H%M%S")
 
 
 def _to_rel_or_abs(path: Path) -> str:
-    """表示用に相対パス優先で整形する。"""
+    """Format a path for display, preferring a relative path."""
     repo_root = Path(__file__).resolve().parent.parent
     try:
         return str(path.resolve().relative_to(repo_root))
@@ -45,7 +48,7 @@ def _to_rel_or_abs(path: Path) -> str:
 
 
 def main() -> None:
-    """エントリーポイント。"""
+    """Entry point."""
     args = _parse_args()
     timestamp = _parse_run_id(args.run_id)
     outputs = run_nonresponse_bias_analysis(timestamp=timestamp)

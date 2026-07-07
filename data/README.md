@@ -12,9 +12,14 @@ sample:
 python scripts/generate_sample_data.py
 ```
 
+The pipeline expects **analysis-ready input in English**: English column headers
+and English prefecture names. Original survey data whose prefecture column is in
+Japanese should be translated to this English schema during upstream preprocessing
+before it is read here.
+
 ## Expected layout
 
-Exact file names (in Japanese) are defined in `src/config.py`.
+Exact file names are defined in `src/config.py`.
 
 ```
 data/
@@ -31,7 +36,8 @@ data/
 
 - `medical_institution_code` : anonymised facility identifier
 - `number_of_beds`           : integer bed count
-- `prefecture` (都道府県)     : prefecture name (Japanese); mapped to JANIS region
+- `prefecture`               : prefecture name in English canonical form
+  (e.g. `Tokyo`); mapped to JANIS region.
 - Single-select policy items  : one column per question, keyed by the English
   labels in `SINGLE_SELECT_QUESTIONS` (Q1, Q2, Q4-Q11); values are option codes.
 - Multi-select item (Q3)      : one column (`MULTI_SELECT_COLUMN`) whose value is

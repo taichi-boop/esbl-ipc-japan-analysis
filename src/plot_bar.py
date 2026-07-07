@@ -43,13 +43,13 @@ Q4_BED_LABELS: list[str] = ["<200", "200-399", "400-599", "600-999", ">=1000"]
 
 
 def build_bar_chart_filename(question_number: str, column_name: str) -> str:
-    """棒グラフ画像のファイル名を生成する。"""
+    """Build the file name for a bar chart image."""
     safe = "".join(c if c.isalnum() else "_" for c in column_name)
     return f"{question_number}_{safe[:50]}.png"
 
 
 def _build_variant_filename(filename: str, audience: str) -> str:
-    """図ファイル名に用途サフィックスを付与する。"""
+    """Append an audience suffix to a figure file name."""
     if audience not in {"poster", "manuscript"}:
         raise ValueError(f"Unsupported audience: {audience}")
     stem = Path(filename).stem
@@ -60,14 +60,14 @@ def _build_variant_filename(filename: str, audience: str) -> str:
 def build_bar_chart_variant_filename(
     question_number: str, column_name: str, audience: str
 ) -> str:
-    """用途別の棒グラフ画像ファイル名を生成する。"""
+    """Build the audience-specific bar chart image file name."""
     return _build_variant_filename(
         build_bar_chart_filename(question_number, column_name), audience
     )
 
 
 def build_q4_by_bed_size_filename(audience: str | None = None) -> str:
-    """Q4病床カテゴリ別図のファイル名を返す。"""
+    """Return the file name for the Q4 by-bed-size figure."""
     if audience is None:
         return Q4_BY_BED_SIZE_FIGURE_FILENAME
     return _build_variant_filename(Q4_BY_BED_SIZE_FIGURE_FILENAME, audience)
@@ -82,7 +82,7 @@ def plot_single_question(
 ) -> None:
     """Create and save a horizontal bar chart for one question."""
     if column_name not in df_survey.columns:
-        print(f"  Warning: column '{column_name}' not found – skipping.")
+        print(f"  Warning: column '{column_name}' not found - skipping.")
         return
 
     counts = df_survey[column_name].value_counts()
@@ -94,7 +94,7 @@ def plot_single_question(
     labels = ordered_labels_for_question(df_mapping, question_number)
     counts = counts.reindex(labels).fillna(0).dropna()
 
-    # Y軸ラベルは折り返さず1行表示する。
+    # Show y-axis labels on a single line without wrapping.
     counts.index = [str(lbl) for lbl in counts.index]
 
     fig_w, fig_h = BAR_CHART_FIGSIZE
@@ -125,7 +125,7 @@ def plot_single_question(
         normalized_title = "Discontinuation Criteria"
     else:
         title_without_parentheses = re.sub(
-            r"\s*[\(（][^\)）]*[\)）]\s*",
+            r"\s*\([^)]*\)\s*",
             " ",
             column_name,
         )
@@ -155,7 +155,7 @@ def plot_single_question(
             fontsize=BAR_VALUE_LABEL_FONTSIZE,
         )
 
-    # 1行ラベル時のはみ出しを防ぐため余白を明示的に制御する。
+    # Explicitly control margins to prevent overflow when labels are on a single line.
     fig.subplots_adjust(
         left=x0,
         right=min(0.98, x0 + width),
@@ -205,9 +205,9 @@ def plot_all_bar_charts(
     df_mapping: pd.DataFrame,
     output_dir: Path,
 ) -> None:
-    """単一選択設問の棒グラフを生成し、Q4拡張図も出力する。"""
+    """Generate bar charts for single-select questions and also output the Q4 extended figure."""
     for q_num, col_name in SINGLE_SELECT_QUESTIONS.items():
-        print(f"[{q_num}] Creating bar chart …")
+        print(f"[{q_num}] Creating bar chart ...")
         plot_single_question(df_survey, df_mapping, q_num, col_name, output_dir)
     _plot_q4_by_bed_size(
         df_survey=df_survey, df_mapping=df_mapping, output_dir=output_dir
@@ -219,17 +219,17 @@ def _plot_q4_by_bed_size(
     df_mapping: pd.DataFrame,
     output_dir: Path,
 ) -> None:
-    """Q4を病床カテゴリ内%の100%積み上げ棒として保存する。"""
+    """Save Q4 as a 100% stacked bar of within-bed-category percentages."""
     q4_column_name = SINGLE_SELECT_QUESTIONS.get("Q4")
     if q4_column_name is None:
-        print("  Warning: Q4 definition not found – skipping Q4 by-bed-size figure.")
+        print("  Warning: Q4 definition not found - skipping Q4 by-bed-size figure.")
         return
     required_columns = {"number_of_beds", q4_column_name}
     missing_columns = required_columns - set(df_survey.columns)
     if missing_columns:
         print(
             "  Warning: missing columns for Q4 by-bed-size figure: "
-            f"{sorted(missing_columns)} – skipping."
+            f"{sorted(missing_columns)} - skipping."
         )
         return
 
@@ -287,7 +287,7 @@ def _save_q4_crosstab_csv(
     crosstab_pct: pd.DataFrame,
     output_dir: Path,
 ) -> None:
-    """Q4病床カテゴリ別クロス集計（nとカテゴリ内%）を保存する。"""
+    """Save the Q4 by-bed-category crosstab (n and within-category %)."""
     rows: list[dict[str, object]] = []
     for bed_category in Q4_BED_LABELS:
         row: dict[str, object] = {"bed_category": bed_category}
@@ -313,7 +313,7 @@ def _save_q4_stacked_figure(
     crosstab_pct: pd.DataFrame,
     output_dir: Path,
 ) -> None:
-    """Q4病床カテゴリ内%の100%積み上げ棒グラフを保存する。"""
+    """Save the Q4 within-bed-category 100% stacked bar chart."""
     fig_w, fig_h = BAR_CHART_FIGSIZE
     fig, ax = plt.subplots(figsize=(fig_w * 1.35, fig_h * 0.9))
     y_pos = np.arange(len(crosstab_pct.index))
@@ -376,7 +376,7 @@ def _save_q4_stacked_figure(
         frameon=False,
     )
 
-    # 棒グラフ領域を中央寄せで固定し、凡例分の下余白を確保する。
+    # Fix the bar area centered and reserve bottom margin for the legend.
     fig.subplots_adjust(left=0.22, right=0.78, top=0.86, bottom=0.40)
     q4_save_targets: list[tuple[Path, str | None]] = [
         (output_dir / Q4_BY_BED_SIZE_FIGURE_FILENAME, None),

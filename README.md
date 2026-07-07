@@ -49,10 +49,8 @@ using a small **synthetic sample** produced by `scripts/generate_sample_data.py`
 |   |-- build_nonresponse_bias_report.py
 |   |-- build_inter_rater_agreement.py
 |   `-- format_table1_manuscript_excel.py
-|-- tests/                          # unit tests (no data required)
 |-- data/README.md                  # expected data layout (no data included)
 |-- requirements.txt
-|-- requirements-dev.txt
 |-- CITATION.cff
 `-- LICENSE                         # MIT
 ```
@@ -101,6 +99,11 @@ python scripts/build_nonresponse_bias_report.py
 python scripts/build_inter_rater_agreement.py
 ```
 
+> Note: the first two reports run on the synthetic sample. In contrast,
+> `build_inter_rater_agreement.py` requires the manual free-text coding worksheet,
+> which is **not** part of the synthetic sample (see
+> `scripts/generate_sample_data.py`); it runs only against the original study data.
+
 ## Outputs mapped to the manuscript
 
 | Manuscript item | Produced by | Question |
@@ -116,12 +119,6 @@ python scripts/build_inter_rater_agreement.py
 
 Figures are written under `output/runs/<timestamp>/` and named by question; the
 manuscript figure numbering (1-4) follows first-citation order in the text.
-
-## Testing
-
-```bash
-python -m pytest        # unit tests (self-contained; no data files required)
-```
 
 ## Reproducibility notes
 

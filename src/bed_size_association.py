@@ -1,12 +1,14 @@
 """
-病床規模 × 方針選択カテゴリの関連性解析。
+Association analysis of bed-size stratum x policy-choice category.
 
-10 ドメイン（Q1, Q2, Q4–Q11）に対し:
-- Pearson カイ二乗独立性検定（生 p 値）と、Benjamini–Hochberg 法による調整済み p 値
-- 調整済み p は偽発見率（false discovery rate; FDR）を 0.05 に制御する BH 手順に基づく。
-  有意とみなすのは調整済み p <= BH_FDR_ALPHA（既定 0.05）のとき。
+For 10 domains (Q1, Q2, Q4-Q11):
+- Pearson chi-square test of independence (raw p-values) and Benjamini-Hochberg
+  adjusted p-values.
+- Adjusted p follows the BH procedure controlling the false discovery rate (FDR)
+  at 0.05. A result is significant when adjusted p <= BH_FDR_ALPHA (default 0.05).
 
-Q3 は multi-select のため独立性検定の前提を満たさず、解析対象から除外する。
+Q3 is multi-select and does not satisfy the assumptions of the test of
+independence, so it is excluded from the analysis.
 """
 
 from __future__ import annotations
@@ -33,25 +35,28 @@ from src.data_loader import (
 )
 
 # ---------------------------------------------------------------------------
-# 定数
+# Constants
 # ---------------------------------------------------------------------------
-# 病床カテゴリの定義は src/plot_bar.py / src/nonresponse_bias.py と完全一致させる。
+# Keep the bed-size category definition identical to src/plot_bar.py and
+# src/nonresponse_bias.py.
 BED_BINS: list[float] = [-np.inf, 200, 400, 600, 1000, np.inf]
 BED_LABELS: list[str] = ["<200", "200-399", "400-599", "600-999", ">=1000"]
 
-# BH 手順で制御する偽発見率の上限（調整済み p と比較する閾値）。本文・Appendix の「FDR 0.05」と一致させる。
+# Upper bound of the false discovery rate controlled by BH (threshold compared
+# with adjusted p). Matches "FDR 0.05" in the main text and Appendix.
 BH_FDR_ALPHA: float = 0.05
 
-# Q3 はマルチセレクト（複数選択可）であり、行同士が排他的でないため除外する。
+# Q3 is multi-select (multiple choices allowed); its rows are not mutually
+# exclusive, so it is excluded.
 EXCLUDED_QUESTIONS: set[str] = {"Q3"}
 
 
 # ---------------------------------------------------------------------------
-# パスデータクラス
+# Path dataclass
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class BedSizeAssociationPaths:
-    """病床規模関連解析の入出力パスをまとめる。"""
+    """Bundle the input/output paths for the bed-size association analysis."""
 
     survey_csv_path: Path
     mapping_csv_path: Path
@@ -59,7 +64,7 @@ class BedSizeAssociationPaths:
 
     @classmethod
     def default(cls) -> "BedSizeAssociationPaths":
-        """プロジェクト既定パスを返す。"""
+        """Return the project default paths."""
         return cls(
             survey_csv_path=SURVEY_CSV_PATH,
             mapping_csv_path=MAPPING_CSV_PATH,
@@ -68,11 +73,11 @@ class BedSizeAssociationPaths:
 
 
 # ---------------------------------------------------------------------------
-# 結果データクラス
+# Result dataclass
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ChiSquareResult:
-    """カイ二乗検定の結果。"""
+    """Result of a chi-square test."""
 
     q_number: str
     domain_label: str
@@ -88,10 +93,10 @@ class ChiSquareResult:
 
 
 # ---------------------------------------------------------------------------
-# 前処理
+# Preprocessing
 # ---------------------------------------------------------------------------
 def attach_bed_category(df_survey: pd.DataFrame) -> pd.DataFrame:
-    """survey DataFrame に bed_category 列を追加する（病床数欠損行は除外）。"""
+    """Add a bed_category column to the survey DataFrame (rows with missing bed count are dropped)."""
     out = df_survey.copy()
     out["number_of_beds"] = pd.to_numeric(out["number_of_beds"], errors="coerce")
     out = out.dropna(subset=["number_of_beds"])
@@ -111,10 +116,10 @@ def build_question_crosstab(
     df_mapping: pd.DataFrame,
     q_num: str,
 ) -> pd.DataFrame | None:
-    """質問 q_num について bed_category × q_label のクロス集計表を返す。
+    """Return a bed_category x q_label crosstab for question q_num.
 
-    対象列が見つからない場合や有効回答が空の場合は None を返す。
-    回答が 1 カテゴリしかない場合（自由度 0）も None を返す。
+    Returns None if the target column is missing or there are no valid responses.
+    Also returns None when responses fall in a single category (0 degrees of freedom).
     """
     column_name = SINGLE_SELECT_QUESTIONS.get(q_num)
     if column_name is None or column_name not in df_survey.columns:
@@ -139,7 +144,7 @@ def build_question_crosstab(
         columns=labels,
         fill_value=0,
     )
-    # 全0行・全0列を落として有効自由度を確保する。
+    # Drop all-zero rows/columns to keep effective degrees of freedom.
     crosstab = crosstab.loc[crosstab.sum(axis=1) > 0]
     crosstab = crosstab.loc[:, crosstab.sum(axis=0) > 0]
     if crosstab.shape[0] < 2 or crosstab.shape[1] < 2:
@@ -148,7 +153,7 @@ def build_question_crosstab(
 
 
 # ---------------------------------------------------------------------------
-# カイ二乗検定
+# Chi-square test
 # ---------------------------------------------------------------------------
 def compute_chi_square(
     crosstab: pd.DataFrame,
@@ -156,7 +161,7 @@ def compute_chi_square(
     q_number: str,
     domain_label: str,
 ) -> ChiSquareResult:
-    """カイ二乗独立性検定の結果を ChiSquareResult として返す。"""
+    """Return the chi-square test of independence result as a ChiSquareResult."""
     chi2, p_value, dof, expected = stats.chi2_contingency(crosstab.values)
     n_total = int(crosstab.values.sum())
     n_cells = int(expected.size)
@@ -177,9 +182,10 @@ def compute_chi_square(
 
 
 def adjust_pvalues_bh(pvalues: list[float] | np.ndarray) -> list[float]:
-    """Benjamini–Hochberg 法で調整済み p 値を返す（R の p.adjust(method="BH") と一致）。
+    """Return Benjamini-Hochberg adjusted p-values (matches R's p.adjust(method="BH")).
 
-    有意判定は調整済み p をモジュール定数 BH_FDR_ALPHA（既定 0.05）と比較する。
+    Significance is judged by comparing adjusted p with the module constant
+    BH_FDR_ALPHA (default 0.05).
     """
     arr = np.asarray(pvalues, dtype=float)
     n = arr.size
@@ -189,7 +195,7 @@ def adjust_pvalues_bh(pvalues: list[float] | np.ndarray) -> list[float]:
     ranks = np.arange(1, n + 1, dtype=float)
     sorted_p = arr[order]
     adj_sorted = sorted_p * n / ranks
-    # 単調性確保のため後ろから累積最小を取り、1.0 でクリップする。
+    # Take the cumulative minimum from the end to enforce monotonicity, then clip at 1.0.
     adj_sorted = np.minimum.accumulate(adj_sorted[::-1])[::-1]
     adj_sorted = np.minimum(adj_sorted, 1.0)
     out = np.empty(n, dtype=float)
@@ -198,10 +204,10 @@ def adjust_pvalues_bh(pvalues: list[float] | np.ndarray) -> list[float]:
 
 
 # ---------------------------------------------------------------------------
-# オーケストレーション
+# Orchestration
 # ---------------------------------------------------------------------------
 def _iter_target_questions() -> list[str]:
-    """検定対象の質問番号を Q1, Q2, Q4, Q5, ... の順で返す。"""
+    """Return the target question numbers in Q1, Q2, Q4, Q5, ... order."""
     return [q for q in SINGLE_SELECT_QUESTIONS if q not in EXCLUDED_QUESTIONS]
 
 
@@ -211,7 +217,7 @@ def _build_chi_square_summary_df(
     *,
     alpha: float = BH_FDR_ALPHA,
 ) -> pd.DataFrame:
-    """ChiSquareResult のリストと BH 補正値を 1 表の DataFrame にまとめる。"""
+    """Combine the list of ChiSquareResult and BH-adjusted values into a single DataFrame."""
     rows: list[dict[str, object]] = []
     for res, bh_p in zip(results, bh_pvalues):
         rows.append(
@@ -238,7 +244,7 @@ def _save_crosstabs(
     crosstabs: dict[str, pd.DataFrame],
     output_dir: Path,
 ) -> Path:
-    """各質問のクロス集計表を CSV 群として保存し、保存先ディレクトリを返す。"""
+    """Save each question's crosstab as a group of CSV files and return the output directory."""
     crosstab_dir = output_dir / "bed_size_crosstabs"
     crosstab_dir.mkdir(parents=True, exist_ok=True)
     for q_num, ct in crosstabs.items():
@@ -254,7 +260,7 @@ def _build_analysis_notes(
     results: list[ChiSquareResult],
     bh_pvalues: list[float],
 ) -> str:
-    """解析メモ（手法・閾値・除外理由）を文字列で返す。"""
+    """Return the analysis notes (method, threshold, exclusion reasons) as a string."""
     n_tests = len(results)
     n_significant = sum(1 for p in bh_pvalues if p < BH_FDR_ALPHA)
     return (
@@ -279,7 +285,7 @@ def run_bed_size_association_analysis(
     paths: BedSizeAssociationPaths | None = None,
     timestamp: datetime | None = None,
 ) -> dict[str, Path]:
-    """病床規模関連解析を実行し、生成ファイルパスを辞書で返す。"""
+    """Run the bed-size association analysis and return the generated file paths as a dict."""
     selected_paths = paths or BedSizeAssociationPaths.default()
     ts = timestamp or datetime.now()
     analysis_output_dir = (
