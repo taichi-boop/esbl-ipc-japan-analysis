@@ -12,7 +12,7 @@ authors:
       AMR Clinical Reference Center, National Center for Global Health and
       Medicine, Japan Institute for Health Security
 license: MIT
-version: "1.0.0"
+version: "1.0.3"
 date-released: "2026-07-07"
-repository-code: "https://github.com/taichi-boop/esbl-ipc-japan-analysis/releases/tag/v1.0.0"
-# doi: "10.5281/zenodo.xxxxxxx"
+repository-code: "https://github.com/taichi-boop/esbl-ipc-japan-analysis"
+doi: "10.5281/zenodo.21232744"
