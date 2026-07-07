@@ -142,11 +142,17 @@ def plot_upset(df_survey: pd.DataFrame, output_dir: Path) -> None:
     _plot_upset_core(df_survey, output_dir)
 
 
+def _ordered_q3_choice_labels() -> list[str]:
+    """Return Q3 response labels in numeric option order (1, 2, 3, 4)."""
+    return [MULTI_SELECT_CHOICE_MAP[key] for key in sorted(MULTI_SELECT_CHOICE_MAP, key=int)]
+
+
 def _plot_upset_core(df_survey: pd.DataFrame, output_dir: Path) -> None:
     """Core UpSet rendering."""
     raw_col = df_survey[MULTI_SELECT_COLUMN].dropna().astype(str)
     df_dummies = raw_col.str.get_dummies(sep=";")
     df_dummies = df_dummies.rename(columns=MULTI_SELECT_CHOICE_MAP)
+    df_dummies = df_dummies.reindex(columns=_ordered_q3_choice_labels(), fill_value=0)
 
     df_dummies.columns = [
         textwrap.fill(lbl, UPSET_LABEL_WRAP_WIDTH) for lbl in df_dummies.columns
@@ -161,6 +167,7 @@ def _plot_upset_core(df_survey: pd.DataFrame, output_dir: Path) -> None:
     axes = upsetplot.plot(
         upset_data,
         sort_by="cardinality",
+        sort_categories_by="-input",
         show_counts=False,
         element_size=None,
         totals_plot_elements=1,
