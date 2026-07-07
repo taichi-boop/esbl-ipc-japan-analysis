@@ -136,18 +136,6 @@ def _patch_upsetplot_plot_matrix_for_pandas_cow() -> None:
 _patch_upsetplot_plot_matrix_for_pandas_cow()
 
 
-def build_upset_plot_filename(audience: str | None = None) -> str:
-    """Return the file name for the Q3 UpSet figure."""
-    base = f"{MULTI_SELECT_QUESTION_NUM}_upset_plot.png"
-    if audience is None:
-        return base
-    if audience not in {"poster", "manuscript"}:
-        raise ValueError(f"Unsupported audience: {audience}")
-    stem = Path(base).stem
-    suffix = Path(base).suffix
-    return f"{stem}_{audience}{suffix}"
-
-
 def plot_upset(df_survey: pd.DataFrame, output_dir: Path) -> None:
     """Save the Q3 (multi-select) UpSet figure in publication layout."""
     print(f"[{MULTI_SELECT_QUESTION_NUM}] Creating UpSet plot ...")
@@ -201,31 +189,15 @@ def _plot_upset_core(df_survey: pd.DataFrame, output_dir: Path) -> None:
     if "intersections" in axes:
         axes["intersections"].tick_params(axis="both", labelsize=10)
 
-    long_suptitle = (
-        f"{MULTI_SELECT_QUESTION_NUM}: Data Sources for ESBL Surveillance (UpSet)"
-    )
     fig.subplots_adjust(top=0.90, bottom=0.10, left=0.08, right=0.98)
 
-    upset_save_targets: list[tuple[Path, str | None]] = [
-        (output_dir / build_upset_plot_filename(), None),
-        (output_dir / build_upset_plot_filename("poster"), "poster"),
-        (output_dir / build_upset_plot_filename("manuscript"), "manuscript"),
-    ]
-    for out_path, aud in upset_save_targets:
-        if aud == "manuscript":
-            fig.suptitle(
-                MANUSCRIPT_Q3_UPSET_SUPERTITLE,
-                x=0.01,
-                ha="left",
-                fontsize=16,
-            )
-        else:
-            fig.suptitle(
-                long_suptitle,
-                x=0.01,
-                ha="left",
-                fontsize=16,
-            )
-        plt.savefig(out_path, dpi=FIGURE_DPI, bbox_inches="tight")
-        print(f"  Saved: {out_path}")
+    fig.suptitle(
+        MANUSCRIPT_Q3_UPSET_SUPERTITLE,
+        x=0.01,
+        ha="left",
+        fontsize=16,
+    )
+    out_path = output_dir / f"{MULTI_SELECT_QUESTION_NUM}_upset_plot.png"
+    plt.savefig(out_path, dpi=FIGURE_DPI, bbox_inches="tight")
+    print(f"  Saved: {out_path}")
     plt.close()

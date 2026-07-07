@@ -5,7 +5,6 @@ Generate horizontal bar charts for single-select survey questions.
 from __future__ import annotations
 
 import re
-import textwrap
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -28,7 +27,6 @@ from src.config import (
     MANUSCRIPT_Q4_STACKED_SUPERTITLE,
     OKABE_ITO_HEX,
     SINGLE_SELECT_QUESTIONS,
-    TITLE_WRAP_WIDTH,
     apply_matplotlib_journal_style,
     manuscript_bar_suptitle,
 )
@@ -46,31 +44,6 @@ def build_bar_chart_filename(question_number: str, column_name: str) -> str:
     """Build the file name for a bar chart image."""
     safe = "".join(c if c.isalnum() else "_" for c in column_name)
     return f"{question_number}_{safe[:50]}.png"
-
-
-def _build_variant_filename(filename: str, audience: str) -> str:
-    """Append an audience suffix to a figure file name."""
-    if audience not in {"poster", "manuscript"}:
-        raise ValueError(f"Unsupported audience: {audience}")
-    stem = Path(filename).stem
-    suffix = Path(filename).suffix
-    return f"{stem}_{audience}{suffix}"
-
-
-def build_bar_chart_variant_filename(
-    question_number: str, column_name: str, audience: str
-) -> str:
-    """Build the audience-specific bar chart image file name."""
-    return _build_variant_filename(
-        build_bar_chart_filename(question_number, column_name), audience
-    )
-
-
-def build_q4_by_bed_size_filename(audience: str | None = None) -> str:
-    """Return the file name for the Q4 by-bed-size figure."""
-    if audience is None:
-        return Q4_BY_BED_SIZE_FIGURE_FILENAME
-    return _build_variant_filename(Q4_BY_BED_SIZE_FIGURE_FILENAME, audience)
 
 
 def plot_single_question(
@@ -121,18 +94,6 @@ def plot_single_question(
 
     x_max = plot_data.max()
     plt.xlim(0, x_max * BAR_XLIM_RATIO)
-    if question_number == "Q8":
-        normalized_title = "Discontinuation Criteria"
-    else:
-        title_without_parentheses = re.sub(
-            r"\s*\([^)]*\)\s*",
-            " ",
-            column_name,
-        )
-        normalized_title = " ".join(title_without_parentheses.split())
-    full_suptitle = textwrap.fill(
-        f"{question_number}: {normalized_title}", TITLE_WRAP_WIDTH
-    )
     plt.xlabel("Number of Facilities", fontsize=BAR_AXIS_LABEL_FONTSIZE)
     plt.ylabel("")
     plt.xticks(fontsize=BAR_TICK_FONTSIZE)
@@ -163,40 +124,15 @@ def plot_single_question(
         bottom=0.12,
     )
 
-    save_targets: list[tuple[Path, str | None]] = [
-        (output_dir / build_bar_chart_filename(question_number, column_name), None),
-        (
-            output_dir
-            / build_bar_chart_variant_filename(
-                question_number, column_name, "poster"
-            ),
-            "poster",
-        ),
-        (
-            output_dir
-            / build_bar_chart_variant_filename(
-                question_number, column_name, "manuscript"
-            ),
-            "manuscript",
-        ),
-    ]
-    for out_path, aud in save_targets:
-        if aud == "manuscript":
-            fig.suptitle(
-                manuscript_bar_suptitle(question_number),
-                x=0.01,
-                ha="left",
-                fontsize=BAR_TITLE_FONTSIZE,
-            )
-        else:
-            fig.suptitle(
-                full_suptitle,
-                x=0.01,
-                ha="left",
-                fontsize=BAR_TITLE_FONTSIZE,
-            )
-        plt.savefig(out_path, dpi=FIGURE_DPI, bbox_inches="tight")
-        print(f"  Saved: {out_path}")
+    out_path = output_dir / build_bar_chart_filename(question_number, column_name)
+    fig.suptitle(
+        manuscript_bar_suptitle(question_number),
+        x=0.01,
+        ha="left",
+        fontsize=BAR_TITLE_FONTSIZE,
+    )
+    plt.savefig(out_path, dpi=FIGURE_DPI, bbox_inches="tight")
+    print(f"  Saved: {out_path}")
     plt.close()
 
 
@@ -361,9 +297,6 @@ def _save_q4_stacked_figure(
         "Hospital size\nby number of beds",
         fontsize=BAR_AXIS_LABEL_FONTSIZE,
     )
-    q4_long_suptitle = (
-        "Q4: Taxonomic Scope of ESBL surveillance by Hospital Size (Number of Beds)"
-    )
     ax.grid(axis="x", linestyle="--", alpha=0.55, color="#B0B0B0", linewidth=0.6)
     legend_handles, legend_labels = ax.get_legend_handles_labels()
     fig.legend(
@@ -381,26 +314,13 @@ def _save_q4_stacked_figure(
 
     # Fix the bar area centered and reserve bottom margin for the legend.
     fig.subplots_adjust(left=0.22, right=0.78, top=0.86, bottom=0.40)
-    q4_save_targets: list[tuple[Path, str | None]] = [
-        (output_dir / Q4_BY_BED_SIZE_FIGURE_FILENAME, None),
-        (output_dir / build_q4_by_bed_size_filename("poster"), "poster"),
-        (output_dir / build_q4_by_bed_size_filename("manuscript"), "manuscript"),
-    ]
-    for out_path, aud in q4_save_targets:
-        if aud == "manuscript":
-            fig.suptitle(
-                MANUSCRIPT_Q4_STACKED_SUPERTITLE,
-                x=0.0,
-                ha="left",
-                fontsize=BAR_TITLE_FONTSIZE,
-            )
-        else:
-            fig.suptitle(
-                q4_long_suptitle,
-                x=0.0,
-                ha="left",
-                fontsize=BAR_TITLE_FONTSIZE,
-            )
-        plt.savefig(out_path, dpi=FIGURE_DPI)
-        print(f"  Saved: {out_path}")
+    fig.suptitle(
+        MANUSCRIPT_Q4_STACKED_SUPERTITLE,
+        x=0.0,
+        ha="left",
+        fontsize=BAR_TITLE_FONTSIZE,
+    )
+    out_path = output_dir / Q4_BY_BED_SIZE_FIGURE_FILENAME
+    plt.savefig(out_path, dpi=FIGURE_DPI)
+    print(f"  Saved: {out_path}")
     plt.close(fig)

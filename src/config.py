@@ -132,8 +132,7 @@ OKABE_ITO_HEX: tuple[str, ...] = (
 BAR_HORIZONTAL_FACE_COLOR: str = OKABE_ITO_HEX[0]
 BAR_HORIZONTAL_EDGE_COLOR: str = "#222222"
 
-# On-figure title for manuscript output (*_manuscript.png). Keep it short (one line)
-# to avoid duplicating the figure legend.
+# On-figure title for bar charts. Keep it short (one line) to avoid duplicating the figure legend.
 MANUSCRIPT_BAR_SUPERTITLE_BY_QUESTION: dict[str, str] = {
     "Q1": "Q1: Surveillance case definition",
     "Q2": "Q2: Inter-species surveillance policy (Kp vs Ec)",

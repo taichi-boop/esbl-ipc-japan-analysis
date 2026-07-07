@@ -294,18 +294,6 @@ def generate_table1_summary(
     return pd.DataFrame(rows, columns=["Domain", "Metric", "Result", "Note"])
 
 
-def generate_table1_poster_ready(
-    df_survey: pd.DataFrame,
-    df_mapping: pd.DataFrame,
-) -> pd.DataFrame:
-    """Generate the 3-column poster table (Domain/What This Measures/Result)."""
-    summary = generate_table1_summary(df_survey, df_mapping)
-    poster = summary.rename(columns={"Metric": "What This Measures"})[
-        ["Domain", "What This Measures", "Result"]
-    ]
-    return poster
-
-
 def generate_table1_manuscript_ready(
     df_survey: pd.DataFrame,
     df_mapping: pd.DataFrame,
@@ -418,31 +406,11 @@ def generate_all_tables(
     df_stats.to_csv(save_path, index=False, encoding="utf-8-sig")
     print(f"  Saved: {save_path}")
 
-    # Table 1 summary for abstract/poster
-    print("[Table 1] Creating summary table ...")
-    df_table1 = generate_table1_summary(df_survey, df_mapping)
-    table1_path = output_dir / "Table1_standardised_ipc_policy_domains.csv"
+    print("[Table 1] Creating table ...")
+    df_table1 = generate_table1_manuscript_ready(df_survey, df_mapping)
+    table1_path = output_dir / "Table1.csv"
     df_table1.to_csv(table1_path, index=False, encoding="utf-8-sig")
     print(f"  Saved: {table1_path}")
-
-    print("[Table 1] Creating poster-ready table ...")
-    df_table1_poster = generate_table1_poster_ready(df_survey, df_mapping)
-    table1_poster_path = output_dir / "Table1_poster_ready.csv"
-    df_table1_poster.to_csv(table1_poster_path, index=False, encoding="utf-8-sig")
-    print(f"  Saved: {table1_poster_path}")
-    table1_poster_xlsx_path = output_dir / "Table1_poster_ready.xlsx"
-    df_table1_poster.to_excel(table1_poster_xlsx_path, index=False, engine="openpyxl")
-    print(f"  Saved: {table1_poster_xlsx_path}")
-
-    print("[Table 1] Creating manuscript-ready table ...")
-    df_table1_pub = generate_table1_manuscript_ready(df_survey, df_mapping)
-    table1_pub_path = output_dir / "Table1_manuscript_ready.csv"
-    df_table1_pub.to_csv(table1_pub_path, index=False, encoding="utf-8-sig")
-    print(f"  Saved: {table1_pub_path}")
-
-    table1_pub_xlsx_path = output_dir / "Table1_manuscript_ready.xlsx"
-    df_table1_pub.to_excel(table1_pub_xlsx_path, index=False, engine="openpyxl")
-    print(f"  Saved: {table1_pub_xlsx_path}")
 
 
 def generate_study_population_statistics(

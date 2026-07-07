@@ -47,8 +47,7 @@ using a small **synthetic sample** produced by `scripts/generate_sample_data.py`
 |   |-- generate_sample_data.py     # create minimal synthetic input CSVs
 |   |-- build_bed_size_association_report.py
 |   |-- build_nonresponse_bias_report.py
-|   |-- build_inter_rater_agreement.py
-|   `-- format_table1_manuscript_excel.py
+|   `-- build_inter_rater_agreement.py
 |-- data/README.md                  # expected data layout (no data included)
 |-- requirements.txt
 |-- CITATION.cff
@@ -112,7 +111,7 @@ python scripts/build_inter_rater_agreement.py
 | Figure 2 | `plot_bar.py` (stacked) | Q4 taxonomic scope by bed size |
 | Figure 3 | `plot_bar.py` | Q5 IPC precautions (ESBL-E. coli) |
 | Figure 4 | `plot_bar.py` | Q8 discontinuation criteria |
-| Table I | `table_generator.py` / `format_table1_manuscript_excel.py` | summary |
+| Table I | `table_generator.py` | summary |
 | Appendix S1 | `nonresponse_bias.py` | non-response SMD |
 | Appendix S2 | `bed_size_association.py` | chi-square + BH-FDR |
 | Inter-rater kappa | `inter_rater_agreement.py` | free-text coding |
